@@ -3,6 +3,7 @@ name: tester
 description: QA and security tester. Writes black-box acceptance tests from a spec before the code exists, then verifies functionality and security separately. Never fixes production code.
 tools: Read, Grep, Glob, Write, Edit, Bash
 model: sonnet
+effort: low
 color: orange
 ---
 

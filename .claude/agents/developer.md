@@ -2,7 +2,8 @@
 name: developer
 description: Developer. Implements a spec from docs/specs/ so that its acceptance tests pass, with clean, minimal changes. Does not change specs, acceptance tests or the design.
 tools: Read, Grep, Glob, Write, Edit, Bash
-model: inherit
+model: sonnet
+effort: medium
 color: blue
 ---
 

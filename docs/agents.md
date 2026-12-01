@@ -9,13 +9,29 @@ that play a small software team, steered by a human owner. The definitions live 
 | Role | Owns | Can write | Never touches |
 |---|---|---|---|
 | owner (human) | the design, priorities and the final merge | `docs/design.md`, approves the roadmap, accepts risks, merges PRs | |
+| `team-lead` (main session) | runs each step: briefs the agents, checks their output, git and run log | `docs/runs/`, branches, commits, pull requests | specs, tests, code, design; never takes the owner's decisions |
 | `pm` | what to build, in which order, and whether it is done | `docs/roadmap.md`, `docs/backlog.md`, `docs/specs/` | code, tests, design |
 | `tester` | proof that it works **and** that it is safe | acceptance tests, `docs/reports/` | source code, specs, roadmap, design |
 | `developer` | how it is built | source code, unit tests, `README.md` | specs, acceptance tests, reports, roadmap, design |
 
-The main Claude Code session is the orchestrator: it calls each agent in turn, passes files
-between them, keeps a run log and handles git. Agents talk only through files in the
-repository, so every handoff is visible in the commit history.
+The main Claude Code session runs as the `team-lead` agent (set in `.claude/settings.json`):
+it briefs each agent in turn, checks what comes back, keeps a run log and handles git. It
+works one step at a time and stops wherever a decision belongs to the owner. Agents talk only
+through files in the repository, so every handoff is visible in the commit history.
+
+## Models
+
+One strong model coordinates and checks; cheaper models do the bounded work.
+
+| Agent | Model | Effort | Why |
+|---|---|---|---|
+| `team-lead` | Opus | medium | coordinates, reviews specs, double-checks verdicts |
+| `pm` | Haiku | high | plans and writes specs from a fixed template; the team lead reviews every spec |
+| `developer` | Sonnet | medium | writes the code: the role where a smaller model costs the most in rework |
+| `tester` | Sonnet | low | follows a fixed checklist, but security tests need more than the smallest model |
+
+If the team lead keeps sending specs back to the pm, move the pm to Sonnet: the run logs show
+it. Code review is done by the owner, when the owner decides.
 
 ## Commands
 
@@ -40,7 +56,7 @@ repository, so every handoff is visible in the commit history.
    ├─ tester ─────── functional verification + security checklist → docs/reports/NNN-slug.md
    │      └─ FAIL? ─ back to developer (max 2 rounds)
    ├─ pm ─────────── accepts only with no blocking finding
-   └─ orchestrator ─ opens a pull request ──── owner reviews and merges
+   └─ team-lead ──── opens a pull request ──── owner reviews and merges
 
 every phase is logged in docs/runs/NNN-slug.md
 ```
@@ -58,7 +74,7 @@ every phase is logged in docs/runs/NNN-slug.md
   can accept a risk, in writing, in the roadmap's "Accepted risks" section.
 - **The developer cannot edit acceptance tests.** Disagreements go to the pm, who owns the
   requirement. Nobody grades their own work.
-- **The orchestrator double-checks the pm.** If the pm accepts a run whose report has a
+- **The team lead double-checks the pm.** It reviews every spec before tests are written, and if the pm accepts a run whose report has a
   blocking finding, the pull request is not opened.
 - **Clean repository.** No real company names anywhere, enforced by the agents' rules and by a
   private local denylist hook.
