@@ -57,7 +57,10 @@ not by this spec) and to `docs/design.md`.
 - **AC-7**: `CLAUDE.md` section "Stack and commands" no longer contains the string `<command>`
   and contains the literal install, lint and test commands used in `ci.yml`.
 - **AC-8**: Existing files are not broken: `docs/design.md`, `docs/roadmap.md`, `README.md`
-  and the `.claude/` directory are unchanged by this item (checked in review of the diff).
+  and the `.claude/` directory are unchanged by this item (the roadmap differs only in the R-00
+  Status cell). This is verified in review of the diff against `main`. Automated tests may also
+  check it, but only where `main` is resolvable and HEAD is not `main`; otherwise (shallow CI
+  clone, or after merge) they skip with a clear reason and that is not a failure.
 
 ### Security
 - **SEC-1**: `pyproject.toml` `[project] dependencies` is an empty list, and the `dev` extra

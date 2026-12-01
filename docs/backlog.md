@@ -5,8 +5,9 @@ Owned by the `pm` agent. Ideas and findings not yet scheduled: the pm moves them
 
 ## Next
 - (from 001, quality) `test_ac1_editable_install_in_clean_venv` skips when the nested venv has no
-  setuptools (offline). Real install was verified manually only. Unscheduled: first green CI run
-  on GitHub (where setuptools is available) will exercise it; revisit if it keeps skipping there.
+  setuptools or offline wheel build support (needs `wheel` or setuptools >= 70.1). It skips on
+  environment limits, never fails. The real AC-1 evidence is CI's own `pip install -e ".[dev]"`
+  step on every job. Unscheduled; revisit only if it skips everywhere.
 - (from 001, security) GitHub Actions are pinned to major tags (`@v4`, `@v5`), not commit SHAs.
   Spec-level accepted proposal, not an owner-recorded accepted risk. Owner to decide whether to
   pin by SHA or add it under "Accepted risks".
