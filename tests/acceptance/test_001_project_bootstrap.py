@@ -102,6 +102,16 @@ def test_ac1_editable_install_in_clean_venv(tmp_path):
     py = venv / ("Scripts" if sys.platform == "win32" else "bin") / "python"
     if run([str(py), "-c", "import setuptools"]).returncode != 0:
         pytest.skip("setuptools not importable in the nested venv; offline build impossible")
+    wheel_probe = "\n".join(
+        [
+            "try:",
+            "    import wheel",
+            "except ImportError:",
+            "    import setuptools.command.bdist_wheel",
+        ]
+    )
+    if run([str(py), "-c", wheel_probe]).returncode != 0:
+        pytest.skip("no offline wheel build support in the nested venv")
     r = run(
         [
             str(py),
@@ -280,8 +290,22 @@ def test_ac7_claude_has_ci_commands():
 # ---------------------------------------------------------------- AC-8
 
 
+def _require_main_ref():
+    """Skip when git, a local `main` ref, or a diff against main is unavailable."""
+    try:
+        v = run(["git", "rev-parse", "--verify", "--quiet", "main"])
+        head = run(["git", "rev-parse", "HEAD"])
+    except (FileNotFoundError, OSError):
+        pytest.skip("git is not available")
+    if v.returncode != 0:
+        pytest.skip("no local 'main' ref (shallow CI checkout): cannot diff against main")
+    if v.stdout.strip() == head.stdout.strip():
+        pytest.skip("HEAD equals main: nothing to compare")
+
+
 def test_ac8_protected_files_unchanged():
     """AC-8: design, README and .claude/ unchanged; roadmap only R-00 Status cell may differ."""
+    _require_main_ref()
     r = run(["git", "diff", "--name-only", "main...HEAD"])
     r2 = run(["git", "status", "--porcelain"])
     assert r.returncode == 0, r.stderr
@@ -299,6 +323,7 @@ def _row_without_status(line: str) -> str:
 
 def test_ac8_roadmap_only_r00_status_changes():
     """AC-8: in docs/roadmap.md the only allowed change is the Status cell of the R-00 row."""
+    _require_main_ref()
     r = run(["git", "diff", "-U0", "main", "--", "docs/roadmap.md"])
     assert r.returncode == 0, r.stderr
     removed, added = [], []
