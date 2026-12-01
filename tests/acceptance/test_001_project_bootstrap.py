@@ -96,13 +96,25 @@ def test_ac1_src_layout_and_no_lab():
 
 def test_ac1_editable_install_in_clean_venv(tmp_path):
     """AC-1: pip install -e in a clean venv then import (offline: no deps, no isolation)."""
-    pytest.importorskip("setuptools", reason="setuptools needed for offline build")
     venv = tmp_path / "venv"
     r = run([sys.executable, "-m", "venv", "--system-site-packages", str(venv)])
     assert r.returncode == 0, r.stderr
     py = venv / ("Scripts" if sys.platform == "win32" else "bin") / "python"
-    r = run([str(py), "-m", "pip", "install", "-e", ".", "--no-deps", "--no-build-isolation",
-             "--disable-pip-version-check"])
+    if run([str(py), "-c", "import setuptools"]).returncode != 0:
+        pytest.skip("setuptools not importable in the nested venv; offline build impossible")
+    r = run(
+        [
+            str(py),
+            "-m",
+            "pip",
+            "install",
+            "-e",
+            ".",
+            "--no-deps",
+            "--no-build-isolation",
+            "--disable-pip-version-check",
+        ]
+    )
     assert r.returncode == 0, r.stdout + r.stderr
     r = run(
         [str(py), "-c", "import waf_from_scratch; print(waf_from_scratch.__version__)"],
@@ -186,8 +198,16 @@ def test_ac4_ruff_accepts_clean_file(tmp_path):
 
 @pytest.mark.parametrize(
     "needle",
-    ["ubuntu-latest", "macos-latest", "windows-latest", "3.11", "3.13", "pytest",
-     "ruff check", "ruff format --check"],
+    [
+        "ubuntu-latest",
+        "macos-latest",
+        "windows-latest",
+        "3.11",
+        "3.13",
+        "pytest",
+        "ruff check",
+        "ruff format --check",
+    ],
 )
 def test_ac5_ci_mentions(needle):
     """AC-5: ci.yml mentions the OS matrix, Python versions and commands."""
@@ -235,9 +255,7 @@ def test_ac6_pyproject_license_and_python():
     lic_str = lic if isinstance(lic, str) else str(lic.get("text", lic))
     assert "MIT" in lic_str
     assert proj["name"].replace("_", "-") == "waf-from-scratch"
-    assert proj.get("version", "0.1.0.dev0") == "0.1.0.dev0" or "version" in proj.get(
-        "dynamic", []
-    )
+    assert proj.get("version", "0.1.0.dev0") == "0.1.0.dev0" or "version" in proj.get("dynamic", [])
 
 
 # ---------------------------------------------------------------- AC-7
@@ -292,7 +310,7 @@ def test_ac8_roadmap_only_r00_status_changes():
         elif ln.startswith("+"):
             added.append(ln[1:])
     assert len(removed) == len(added), (removed, added)
-    for old, new in zip(removed, added):
+    for old, new in zip(removed, added, strict=True):
         assert old.startswith("| R-00 |") and new.startswith("| R-00 |"), (old, new)
         assert _row_without_status(old) == _row_without_status(new), (old, new)
 
@@ -309,7 +327,9 @@ def test_sec1_dev_extra_exact():
     """SEC-1: dev extra is exactly pytest and ruff (names only, any version spec)."""
     extras = pyproject()["project"]["optional-dependencies"]
     assert set(extras) == {"dev"}
-    names = sorted(re.split(r"[<>=!~\[; ]", d.strip(), maxsplit=1)[0].lower() for d in extras["dev"])
+    names = sorted(
+        re.split(r"[<>=!~\[; ]", d.strip(), maxsplit=1)[0].lower() for d in extras["dev"]
+    )
     assert names == ["pytest", "ruff"]
 
 
@@ -399,8 +419,16 @@ def test_sec4_no_secret_like_strings_in_new_files():
 def test_sec4_gitignore_entries():
     """SEC-4 edge: .gitignore keeps scratch/ and tooling caches ignored."""
     lines = {ln.strip() for ln in read(ROOT / ".gitignore").splitlines()}
-    for e in ["scratch/", "__pycache__/", ".pytest_cache/", ".ruff_cache/", "*.egg-info/",
-              "build/", "dist/", ".venv/"]:
+    for e in [
+        "scratch/",
+        "__pycache__/",
+        ".pytest_cache/",
+        ".ruff_cache/",
+        "*.egg-info/",
+        "build/",
+        "dist/",
+        ".venv/",
+    ]:
         assert e in lines, e
 
 
@@ -409,8 +437,20 @@ def test_sec4_gitignore_entries():
 
 def test_sec5_bootstrap_test_imports_no_network_modules():
     """SEC-5: tests/test_bootstrap.py and the package import no network modules."""
-    banned = {"socket", "http", "urllib", "requests", "httpx", "ssl", "ftplib", "smtplib",
-              "asyncio", "socketserver", "xmlrpc", "telnetlib"}
+    banned = {
+        "socket",
+        "http",
+        "urllib",
+        "requests",
+        "httpx",
+        "ssl",
+        "ftplib",
+        "smtplib",
+        "asyncio",
+        "socketserver",
+        "xmlrpc",
+        "telnetlib",
+    }
     for f in [ROOT / "tests" / "test_bootstrap.py", PKG_INIT]:
         tree = ast.parse(read(f))
         for n in ast.walk(tree):

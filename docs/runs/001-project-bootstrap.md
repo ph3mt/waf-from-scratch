@@ -7,6 +7,7 @@ Roadmap item: R-00 · Branch: feature/001-project-bootstrap · Started: 2026-12-
 | 1 | Spec | pm | 8 functional + 5 security criteria | 05:45 |
 | 2 | Acceptance tests | tester | 42 tests: 36 failing because the artefacts are missing, 5 passing on existing files, 1 skipped | 06:05 |
 | 3 | Implementation | developer | 45 passed, 3 failed (all three disputed as test defects; confirmed by the orchestrator) | 06:20 |
+| 3b | Test fixes (pm ruling) | tester | ruff clean, 47 passed, 1 skipped (nested venv lacks setuptools; real `pip install -e ".[dev]"` run separately, OK) | 06:30 |
 
 ## Notes
 - The pm left four open questions in the spec, none of which changes the scope much: the build backend (setuptools proposed), the ruff rule set, actions pinned by major tag rather than by SHA, and branch protection (an owner setting).
