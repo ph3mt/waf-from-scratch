@@ -42,21 +42,35 @@ def load_denylist(path: Path) -> list[str]:
 def staged_text() -> str:
     diff = subprocess.run(
         ["git", "diff", "--cached", "--no-color", "--unified=0"],
-        capture_output=True, text=True, encoding="utf-8", errors="replace", check=True,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=True,
     ).stdout
-    added = [line[1:] for line in diff.splitlines()
-             if line.startswith("+") and not line.startswith("+++")]
+    added = [
+        line[1:]
+        for line in diff.splitlines()
+        if line.startswith("+") and not line.startswith("+++")
+    ]
     names = subprocess.run(
         ["git", "diff", "--cached", "--name-only"],
-        capture_output=True, text=True, encoding="utf-8", errors="replace", check=True,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=True,
     ).stdout
     return "\n".join(added) + "\n" + names
 
 
 def find_hits(text: str, names: list[str]) -> list[str]:
     return sorted(
-        {n for n in names
-         if re.search(r"(?<![A-Za-z0-9])" + re.escape(n) + r"(?![A-Za-z0-9])", text, re.I)},
+        {
+            n
+            for n in names
+            if re.search(r"(?<![A-Za-z0-9])" + re.escape(n) + r"(?![A-Za-z0-9])", text, re.I)
+        },
         key=str.lower,
     )
 
@@ -77,8 +91,11 @@ def main(argv: list[str]) -> int:
     hits = find_hits(text, names)
     if hits:
         # print only how many: the names themselves may end up in a shared terminal log
-        print(f"[denylist] {len(hits)} denylisted name(s) found in the {where}. "
-              f"Search your changes for the entries of {path}.", file=sys.stderr)
+        print(
+            f"[denylist] {len(hits)} denylisted name(s) found in the {where}. "
+            f"Search your changes for the entries of {path}.",
+            file=sys.stderr,
+        )
         return 1
     return 0
 

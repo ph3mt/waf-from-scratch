@@ -6,12 +6,18 @@ Design decisions: `docs/design.md`. How the agents work: `docs/agents.md`.
 
 ## Stack and commands
 
-Filled in by the first roadmap item (R-00, project bootstrap). Until then there is no code.
+Python 3.11 or newer, src layout (`src/waf_from_scratch/`), pytest for tests, ruff for lint
+and formatting. Configuration lives in `pyproject.toml`; CI (`.github/workflows/ci.yml`) runs
+the same commands on Linux, macOS and Windows with Python 3.11 and 3.13.
 
 ```bash
-# install:  <command>
-# lint:     <command>
-# test:     <command>
+# install (inside a virtual environment, e.g. scratch/.venv or .venv):
+pip install -e ".[dev]"
+# lint:
+ruff check .
+ruff format --check .
+# test:
+pytest
 ```
 
 Every agent runs the lint and test commands above before saying its work is done.
