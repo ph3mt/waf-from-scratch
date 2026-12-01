@@ -11,6 +11,7 @@ Roadmap item: R-00 · Branch: feature/001-project-bootstrap · Started: 2026-12-
 | 4 | Verification | tester | Functional PASS, Security PASS, 0 blocking findings, 4 non-blocking | 06:40 |
 | 5 | Acceptance | pm | ACCEPTED (after reviewing the diff); 5 backlog entries added | 06:55 |
 | 6 | CI fix (after PR) | pm + tester | CI red on all 6 jobs because of 2 acceptance-test defects; tests fixed, local run 47 passed, 1 skipped; AC-8 skips in a simulated shallow clone | 07:20 |
+| 7 | Follow-up PR | orchestrator | PR #2 had been merged (05:03 UTC) before the CI fix commit a00e7ae was pushed; new PR opened with only the CI fixes | 07:40 |
 
 ## Notes
 - The pm left four open questions in the spec, none of which changes the scope much: the build backend (setuptools proposed), the ruff rule set, actions pinned by major tag rather than by SHA, and branch protection (an owner setting).
@@ -25,3 +26,5 @@ Roadmap item: R-00 · Branch: feature/001-project-bootstrap · Started: 2026-12-
   - The AC-1 clean-venv test failed on macOS and Windows with Python 3.11, where the base setuptools is old and has no `wheel`, so `bdist_wheel` was unavailable.
 - **pm ruling:** AC-8 stays a review check, and its tests skip when `main` is not resolvable or HEAD is `main`. The spec wording was updated, and the developer's CI file stays untouched. The AC-1 test now probes real offline wheel-build support and skips without it. CI's own `pip install -e ".[dev]"` is the AC-1 evidence. The tester fixed both tests.
 - **Lesson:** local verification on one platform is not enough. Tests that depend on git history or on the host's packaging tools behave differently in CI.
+- The owner merged PR #2 (merge commit e3008a0) while CI was red, before the fix commit a00e7ae was pushed, so the fixes did not reach `main`. The orchestrator assumed the PR was still open and kept waiting for its CI. It should have checked the PR state after pushing. CI on `main` stays red until the follow-up PR is merged. The fixes were opened as a separate pull request from the same branch. Its diff against `main` holds only a00e7ae and this log update. CI on the branch push of a00e7ae was green on all 6 jobs.
+- **Lesson:** after pushing to a PR branch, check that the PR is still open. Merge only when CI on the PR is green.
