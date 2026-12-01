@@ -9,6 +9,7 @@ Roadmap item: R-00 · Branch: feature/001-project-bootstrap · Started: 2026-12-
 | 3 | Implementation | developer | 45 passed, 3 failed (all three disputed as test defects; confirmed by the orchestrator) | 06:20 |
 | 3b | Test fixes (pm ruling) | tester | ruff clean, 47 passed, 1 skipped (nested venv lacks setuptools; real `pip install -e ".[dev]"` run separately, OK) | 06:30 |
 | 4 | Verification | tester | Functional PASS, Security PASS, 0 blocking findings, 4 non-blocking | 06:40 |
+| 5 | Acceptance | pm | ACCEPTED (after reviewing the diff); 5 backlog entries added | 06:55 |
 
 ## Notes
 - The pm left four open questions in the spec, none of which changes the scope much: the build backend (setuptools proposed), the ruff rule set, actions pinned by major tag rather than by SHA, and branch protection (an owner setting).
@@ -16,3 +17,5 @@ Roadmap item: R-00 · Branch: feature/001-project-bootstrap · Started: 2026-12-
 - The orchestrator caught a false failure in AC-8. The test treated the pm's change to R-00's status in `docs/roadmap.md` as a forbidden change, so the developer could never have made it pass. The tester split the test: the roadmap may change only in the Status cell of the R-00 row.
 - The tester's editable-install test (AC-1) skips locally because the scratch venv (Python 3.14) has no setuptools. The real `pip install -e ".[dev]"` will be run once in phase 2.
 - The developer disputed two acceptance tests. (1) AC-3 failed only because the acceptance test file itself does not pass ruff (B905, E501, formatting). (2) The AC-1 clean-venv test checked for setuptools in the wrong interpreter, so it failed with BackendUnavailable instead of skipping. The developer refused to hide the problem with a ruff exclude. **pm ruling:** the spec stands in both cases and the tester fixes the test file. The developer's formatting-only change to `scripts/check_denylist.py` is accepted, and the orchestrator checked that the diff has no change in logic.
+- The pm's first acceptance was based only on the tester's report, without the diff. The orchestrator gave it the diff (`git diff main...HEAD`, written to a scratch file because the pm has no shell). The pm reviewed it against the spec and confirmed ACCEPTED, with no scope creep and no clean-repository problems.
+- No fix rounds were needed after verification.

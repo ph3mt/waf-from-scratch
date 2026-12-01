@@ -1,6 +1,6 @@
 # 001: Project bootstrap
 
-Status: ready
+Status: accepted
 Roadmap item: R-00
 
 ## Problem
