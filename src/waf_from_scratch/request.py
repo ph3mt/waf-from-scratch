@@ -13,7 +13,7 @@ from __future__ import annotations
 import ipaddress
 import string
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 # RFC 9110 "token" characters: ASCII letters, digits and !#$%&'*+-.^_`|~
 _TOKEN_CHARS = frozenset(string.ascii_letters + string.digits + "!#$%&'*+-.^_`|~")
@@ -26,7 +26,7 @@ def _is_token(text: str) -> bool:
 
 
 def _fold(name: str) -> str:
-    return name.translate(_ASCII_LOWER)
+    return str.translate(name, _ASCII_LOWER)
 
 
 class Headers:
@@ -36,16 +36,18 @@ class Headers:
 
     def __init__(self, pairs: Iterable[tuple[str, str]] = ()) -> None:
         try:
-            iterator = iter(pairs)
-        except TypeError:
+            items = list(pairs)
+        except Exception:
+            # Never let an arbitrary iterable's own exception (and its text) escape.
             raise TypeError("headers pairs must be an iterable") from None
         checked: list[tuple[str, str]] = []
         index: dict[str, list[str]] = {}
-        for pair in iterator:
+        for pair in items:
             if type(pair) is not tuple or len(pair) != 2:
                 raise TypeError("each header must be a (name, value) tuple")
             name, value = pair
-            if not isinstance(name, str) or not isinstance(value, str):
+            # Exact str only: a subclass could override "in" or iteration and lie to the checks.
+            if type(name) is not str or type(value) is not str:
                 raise TypeError("header name and value must be str")
             if not _is_token(name):
                 raise ValueError("invalid header name")
@@ -68,6 +70,9 @@ class Headers:
         if not isinstance(name, str):
             raise TypeError("header name must be str")
         return _fold(name)
+
+    def __repr__(self) -> str:
+        return f"Headers(<{len(self._pairs)} pairs>)"
 
     def get(self, name: str) -> str | None:
         values = self._index.get(self._key(name))
@@ -102,7 +107,7 @@ class Request:
     path: str
     query: str
     headers: Headers
-    body: bytes
+    body: bytes = field(repr=False)  # never dump a body into logs
     client_ip: str
 
     def __post_init__(self) -> None:
@@ -112,7 +117,7 @@ class Request:
             ("query", self.query),
             ("client_ip", self.client_ip),
         ):
-            if not isinstance(value, str):
+            if type(value) is not str:  # exact str, as in Headers
                 raise TypeError(f"{label} must be str")
         if not isinstance(self.headers, Headers):
             raise TypeError("headers must be a Headers instance")

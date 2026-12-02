@@ -67,7 +67,11 @@ def evaluate(request: Request, rules: list[Rule] | tuple[Rule, ...]) -> Verdict:
         for rule in rules:
             current_id = None
             rule_id = rule.id
-            if not isinstance(rule_id, str) or not rule_id:
+            if not isinstance(rule_id, str):
+                return _fail_closed(None)
+            # Plain str copy: a subclass must not control how the verdict prints.
+            rule_id = str.__str__(rule_id)
+            if not rule_id:
                 return _fail_closed(None)
             current_id = rule_id
             score = rule.score
