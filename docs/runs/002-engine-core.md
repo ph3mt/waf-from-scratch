@@ -6,6 +6,7 @@ Roadmap item: R-01 · Branch: feature/002-engine-core · Started: 2026-12-02 10:
 |---|-------|-------|--------|------|
 | 1 | Spec | pm | 12 functional + 12 security criteria (one review round) | 10:15 |
 | 2 | Acceptance tests | tester | 134 tests: 133 failing on missing modules, 1 passing (version unchanged); ruff clean | 10:35 |
+| 3 | Implementation | developer | ruff clean, 178 passed, 1 skipped, 1 failed (disputed as a test defect, confirmed by the team lead) | 10:55 |
 
 ## Notes
 - Team lead review of the first draft: the spec named developer-style test files
@@ -26,3 +27,7 @@ Roadmap item: R-01 · Branch: feature/002-engine-core · Started: 2026-12-02 10:
   the two automated AC-8 tests and their helpers, with no replacement skip. After the change the
   team lead re-ran everything: ruff clean, 46 passed, 133 failed (all 002, missing modules),
   1 skipped.
+- The developer disputed `test_sec5_set_of_rules_refused`: it puts a `SimpleNamespace` rule in
+  a set, but `SimpleNamespace` is unhashable, so the test raises `TypeError` before `evaluate`
+  is called. The tester's own report had said the namespace was hashable. The team lead
+  reproduced the failure; sent to the pm for a ruling.
