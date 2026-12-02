@@ -48,8 +48,10 @@ hard-coded path separators, text files opened as UTF-8.
 
 ## Agents
 
-Three subagents live in `.claude/agents/`: `pm`, `developer`, `tester`. Each one owns
-specific files and must not edit the others' files. The human owner decides the design,
+The main session runs as the `team-lead` agent (`.claude/settings.json`): it briefs the three
+subagents in `.claude/agents/` (`pm`, `developer`, `tester`), checks their work, keeps the run
+log and handles git, one step at a time. Each agent owns specific files and must not edit
+the others' files. The human owner decides the design,
 approves the roadmap, accepts risks and merges pull requests; agents never do.
 
 - `/design`: interview the owner and update `docs/design.md`
@@ -57,7 +59,7 @@ approves the roadmap, accepts risks and merges pull requests; agents never do.
 - `/feature [R-nn]`: next roadmap item from spec to pull request
 - `/status`: where the current run and the roadmap stand
 
-Nobody edits `docs/design.md` except the owner, or the orchestrator during `/design` with the
+Nobody edits `docs/design.md` except the owner, or the team lead during `/design` with the
 owner's explicit confirmation.
 
 The owner writes in Italian: reply to them in Italian. Files in the repository stay in English.

@@ -5,6 +5,10 @@
 *.pem
 *.key
 
+# Claude Code personal settings and notes: never commit
+.claude/settings.local.json
+CLAUDE.local.md
+
 # Agent throwaway files
 scratch/
 

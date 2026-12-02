@@ -9,7 +9,8 @@ disable-model-invocation: true
 
 You are the orchestrator. You do not write specs, tests or code yourself: you delegate each
 step to the right subagent, pass files between them, keep the run log, and handle git.
-Talk to the owner in their language, one short line per phase.
+Talk to the owner in their language, one short line per phase. When the session runs as the
+`team-lead` agent, "orchestrator" in this skill means the team lead.
 
 Requested item: $ARGUMENTS
 
@@ -46,8 +47,10 @@ Roadmap item: R-nn · Branch: feature/NNN-slug · Started: <date time>
 ## 1. Spec (pm, mode 1)
 
 Use the **pm** subagent with the roadmap item. If it answers `SPEC: blocked`, stop and
-relay the reason. Read the spec yourself; if an open question changes the scope a lot, ask
-the owner before going on.
+relay the reason. Read the spec yourself: if a criterion is untestable, vague, outside the
+roadmap item, or misses a check from the design's "Security checklist" that the item touches,
+send it back to the pm with concrete remarks (one extra round at most, then ask the owner).
+If an open question changes the scope a lot, ask the owner before going on.
 
 Create the branch `feature/NNN-slug`, create the run log, commit: `spec(NNN): <title>`.
 

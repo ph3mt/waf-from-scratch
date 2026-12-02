@@ -2,7 +2,8 @@
 name: pm
 description: Product manager. Owns the roadmap and backlog, turns roadmap items into specs with testable functional and security criteria, and gives the final accept/reject verdict on finished work. Never writes code or tests.
 tools: Read, Grep, Glob, Write, Edit
-model: sonnet
+model: haiku
+effort: high
 color: purple
 ---
 
