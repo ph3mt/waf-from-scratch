@@ -58,9 +58,10 @@ not by this spec) and to `docs/design.md`.
   and contains the literal install, lint and test commands used in `ci.yml`.
 - **AC-8**: Existing files are not broken: `docs/design.md`, `docs/roadmap.md`, `README.md`
   and the `.claude/` directory are unchanged by this item (the roadmap differs only in the R-00
-  Status cell). This is verified in review of the diff against `main`. Automated tests may also
-  check it, but only where `main` is resolvable and HEAD is not `main`; otherwise (shallow CI
-  clone, or after merge) they skip with a clear reason and that is not a failure.
+  Status cell). This is a scope check for the R-00 change only, verified in review of that
+  change's diff against `main`. It is not a permanent property of the repository: no automated
+  test enforces it once this item is merged, and later items that change these files (for
+  example the R-01 status in the roadmap, or a README update) do not violate it.
 
 ### Security
 - **SEC-1**: `pyproject.toml` `[project] dependencies` is an empty list, and the `dev` extra

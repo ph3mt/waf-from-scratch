@@ -21,3 +21,8 @@ Roadmap item: R-01 · Branch: feature/002-engine-core · Started: 2026-12-02 10:
   this branch: it allows only the R-00 row of `docs/roadmap.md` to differ from `main`, so the
   pm's R-01 status change breaks it. The team lead confirmed it (134 failed = 133 new + this
   one). It is a R-00 scope check that every later branch will trip; sent to the pm for a ruling.
+- **pm ruling:** 001 AC-8 was a scope check for the R-00 change only, verified by diff review.
+  The pm clarified the AC-8 wording in `docs/specs/001-project-bootstrap.md`; the tester removed
+  the two automated AC-8 tests and their helpers, with no replacement skip. After the change the
+  team lead re-ran everything: ruff clean, 46 passed, 133 failed (all 002, missing modules),
+  1 skipped.
