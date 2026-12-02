@@ -23,7 +23,7 @@ Exit criteria:
 | # | Item | Why | Type | Status |
 |---|------|-----|------|--------|
 | R-00 | Project bootstrap: package layout, pytest, ruff, CI (3 OS, Python 3.11 and 3.13), MIT licence, `CLAUDE.md` commands, one trivial test | Everything else depends on it | quality | done |
-| R-01 | Engine core: normalised request object, `evaluate(request, rules) -> verdict`, fail closed on any internal error | Security of the WAF itself; the engine is the base of all detection | security | todo |
+| R-01 | Engine core: normalised request object, `evaluate(request, rules) -> verdict`, fail closed on any internal error | Security of the WAF itself; the engine is the base of all detection | security | in progress |
 | R-02 | Structured JSON logging with masking of sensitive headers and truncation of values to 200 characters | Privacy of logged data must exist before any traffic flows | security | todo |
 | R-03 | TOML rules: block by client IP or CIDR, path (exact and prefix), HTTP method, header presence or value; invalid rule files are refused at load | First detection technique; rule loading is untrusted input | feature | todo |
 | R-04 | Lab target in `lab/`: vulnerable demo app (reflected XSS, SQL injection, in-memory SQLite), `127.0.0.1` only | Needed as upstream for proxy end-to-end tests and later detection tests | quality | todo |
