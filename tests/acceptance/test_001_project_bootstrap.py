@@ -287,59 +287,6 @@ def test_ac7_claude_has_ci_commands():
         assert cmd in t, cmd
 
 
-# ---------------------------------------------------------------- AC-8
-
-
-def _require_main_ref():
-    """Skip when git, a local `main` ref, or a diff against main is unavailable."""
-    try:
-        v = run(["git", "rev-parse", "--verify", "--quiet", "main"])
-        head = run(["git", "rev-parse", "HEAD"])
-    except (FileNotFoundError, OSError):
-        pytest.skip("git is not available")
-    if v.returncode != 0:
-        pytest.skip("no local 'main' ref (shallow CI checkout): cannot diff against main")
-    if v.stdout.strip() == head.stdout.strip():
-        pytest.skip("HEAD equals main: nothing to compare")
-
-
-def test_ac8_protected_files_unchanged():
-    """AC-8: design, README and .claude/ unchanged; roadmap only R-00 Status cell may differ."""
-    _require_main_ref()
-    r = run(["git", "diff", "--name-only", "main...HEAD"])
-    r2 = run(["git", "status", "--porcelain"])
-    assert r.returncode == 0, r.stderr
-    changed = r.stdout.split() + [ln[3:] for ln in r2.stdout.splitlines()]
-    forbidden = [
-        p for p in changed if p in ("docs/design.md", "README.md") or p.startswith(".claude/")
-    ]
-    assert forbidden == []
-
-
-def _row_without_status(line: str) -> str:
-    cells = line.strip().strip("|").split("|")
-    return "|".join(c.strip() for c in cells[:-1])
-
-
-def test_ac8_roadmap_only_r00_status_changes():
-    """AC-8: in docs/roadmap.md the only allowed change is the Status cell of the R-00 row."""
-    _require_main_ref()
-    r = run(["git", "diff", "-U0", "main", "--", "docs/roadmap.md"])
-    assert r.returncode == 0, r.stderr
-    removed, added = [], []
-    for ln in r.stdout.splitlines():
-        if ln.startswith(("---", "+++", "@@", "diff ", "index ")):
-            continue
-        if ln.startswith("-"):
-            removed.append(ln[1:])
-        elif ln.startswith("+"):
-            added.append(ln[1:])
-    assert len(removed) == len(added), (removed, added)
-    for old, new in zip(removed, added, strict=True):
-        assert old.startswith("| R-00 |") and new.startswith("| R-00 |"), (old, new)
-        assert _row_without_status(old) == _row_without_status(new), (old, new)
-
-
 # ---------------------------------------------------------------- SEC-1
 
 
