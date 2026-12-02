@@ -44,6 +44,13 @@ class FakeRule:
     match: Callable
 
 
+@dataclass(frozen=True)
+class FakeRuleHashable:
+    id: str
+    score: int
+    match: Callable
+
+
 def make_request(**over):
     m = req_mod()
     args = {
@@ -577,7 +584,7 @@ def test_sec5_bad_rules_fails_closed(make_rules):
 
 def test_sec5_set_of_rules_refused():
     """SEC-5: a set of rules is refused."""
-    rule = SimpleNamespace(id="R-1", score=1, match=lambda r: False)
+    rule = FakeRuleHashable("R-1", 1, lambda r: False)
     v = eng_mod().evaluate(make_request(), {rule})
     assert is_closed(v)
 
@@ -925,3 +932,54 @@ def test_sec12_edge_hostile_long_values_in_time():
     big_ok = req_mod().Headers([("A", "v" * 1_000_000)])
     assert len(big_ok.get("a")) == 1_000_000
     assert time.monotonic() - start < LIMIT
+
+
+# ---------------------------------------------------------------- Phase 2 findings (round 1)
+
+
+class _LyingStr(str):
+    """A str subclass whose iteration and containment lie about the content."""
+
+    def __iter__(self):
+        return iter("a")
+
+    def __contains__(self, item):
+        return False
+
+
+@pytest.mark.parametrize("field", ["method", "path", "query"])
+def test_sec8_str_subclass_cannot_bypass_validation(field):
+    """SEC-8 (round 1 finding): a str subclass must not smuggle CR/LF past validation."""
+    try:
+        r = make_request(**{field: _LyingStr("x\r\nInjected: 1")})
+    except (TypeError, ValueError):
+        return
+    assert "\r" not in str(getattr(r, field))
+
+
+def test_sec8_str_subclass_header_cannot_bypass_validation():
+    """SEC-8 (round 1 finding): same bypass through Headers name and value."""
+    for pair in ((_LyingStr("X\r\n"), "v"), ("X", _LyingStr("a\r\nb"))):
+        try:
+            h = req_mod().Headers([pair])
+        except (TypeError, ValueError):
+            continue
+        assert all("\r" not in n + v for n, v in h.items())
+
+
+def test_sec6_rule_id_subclass_cannot_control_verdict_repr():
+    """SEC-6 (round 1 finding): a str-subclass rule id must not control repr(verdict)."""
+
+    class LeakId(str):
+        def __repr__(self):
+            return SECRET
+
+    rule = SimpleNamespace(id=LeakId("R"), score=-1, match=lambda r: False)
+    v = eng_mod().evaluate(make_request(), [rule])
+    assert SECRET not in repr(v) and SECRET not in str(v)
+
+
+def test_sec6_request_repr_does_not_contain_body():
+    """SEC-6 / checklist 7 (round 1 finding): repr(Request) must not dump the body."""
+    r = make_request(body=SECRET.encode(), path="/p")
+    assert SECRET not in repr(r)
