@@ -57,3 +57,24 @@ From scratch/.venv at HEAD ca3d567 plus the working tree (test fix for SEC-5 set
 3. [blocking] `repr(Request(...))` includes the entire body (`body=b'SECRETBODY'`), and `str`-formatting a request in a log line or error message would copy request content into logs. Nothing in R-01 logs a request, so there is no live leak, but it is a design trap for R-02 (logging). Suggested fix: `field(repr=False)` on `body` (and consider `headers`/`query`), or a custom `__repr__`. Test: `sec6_request_repr_does_not_contain_body`. If the pm and owner prefer to accept this for R-01 and enforce it in R-02, that is their decision to record.
 4. [non-blocking] A generator passed to `Headers(...)` that raises its own exception (for example `RuntimeError`) propagates that exception unchanged, rather than `TypeError`/`ValueError`. The text comes from the caller's own code, nothing from the request is added, and the spec does not cover iterator failures. The proxy should build `Headers` from a list.
 5. [non-blocking] `Headers.__repr__` is the default object repr (cosmetic, helps debugging less but exposes nothing).
+
+## Fix round 1
+
+Functional: PASS
+Security: PASS
+Verdict: PASS
+
+Commands (scratch/.venv): `ruff check .` clean; `ruff format --check .` 27 files formatted; `pytest` 185 passed, 1 skipped (the 6 round 1 finding tests now pass). Scratch probes `probe002.py` and `probe002b.py` re-run against the new code.
+
+| Finding | Status | Evidence |
+|---|---|---|
+| 1. `str` subclass bypasses validation | fixed | Subclass refused with `TypeError` (message does not contain the value) for method, path, query, client_ip, header name and header value. Lookups (`get`, `get_all`, `in`) with a subclass overriding `translate`, `lower` and `__hash__` still fold with `str.translate` and return plain results; no exception. |
+| 2. Rule id subclass controls verdict repr | fixed | Subclass overriding `__str__`, `__repr__`, `__len__`, `__bool__` or raising in `__str__`: verdict holds an exact `str` (`rule_id='R'`, type `str`), including on fail-closed verdicts. |
+| 3. `repr(Request)` prints the body | fixed | `repr` omits `body`; `repr(Headers)` is `Headers(<2 pairs>)`. Equality and hash still include the body (`body=b"a"` vs `b"b"` differ; equal bodies are equal). R-02 should still avoid logging `query`, `path` and header values unmasked; that is R-02 scope. |
+| 4. Generator exception from `Headers(...)` | fixed for `Exception` | `RuntimeError` and `MemoryError` from the iterable become a fixed-message `TypeError` with no cause and no text. |
+| 5. `Headers.__repr__` | fixed | Shows the pair count only. |
+
+New findings:
+- [non-blocking] A non-`Exception` `BaseException` raised by the caller's iterable (`GeneratorExit`, a custom subclass) propagates out of `Headers(...)` unchanged. `KeyboardInterrupt` and `SystemExit` propagating is intended. The engine's `evaluate` is unaffected (it does not build headers), and nothing from the request is added to the text; only the caller's own exception surfaces. The proxy (R-05) should build `Headers` from a list.
+
+Security checklist after the fix: hostile input pass (probes unchanged: huge values about 15 ms, hostile results and rules fail closed); secrets pass; data exposure pass; injection pass (CR/LF guard cannot be overridden by subclasses); network surface n/a; dependencies pass (none added); clean repository pass; project-specific pass (no regex in `src/`, fail closed, no I/O imports).

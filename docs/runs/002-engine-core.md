@@ -10,6 +10,7 @@ Roadmap item: R-01 · Branch: feature/002-engine-core · Started: 2026-12-02 10:
 | 3b | Test fix (pm ruling) | tester | SEC-5 set test uses a hashable rule; 179 passed, 1 skipped | 11:10 |
 | 4 | Verification | tester | Functional PASS, Security FAIL: 3 blocking, 2 non-blocking; 6 new failing tests | 11:20 |
 | 5 | Fix round 1 | developer | All 5 findings fixed; team lead re-run: ruff clean, 185 passed, 1 skipped | 11:35 |
+| 6 | Re-verification | tester | Functional PASS, Security PASS; 3 blocking fixed, 1 new non-blocking | 11:45 |
 
 ## Notes
 - Team lead review of the first draft: the spec named developer-style test files
