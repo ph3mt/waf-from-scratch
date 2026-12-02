@@ -1,6 +1,6 @@
 # 002: Engine core
 
-Status: ready
+Status: accepted
 Roadmap item: R-01
 
 ## Problem
@@ -53,6 +53,11 @@ Validation: a wrong type raises `TypeError`; a right type with an invalid value 
 `ValueError`. Nothing else is raised for bad input. The message must not contain the rejected
 value.
 
+Only exact `str` and exact `bytes` values are accepted. A subclass is refused with `TypeError`,
+because a subclass can override the methods the checks rely on and so hide content from them.
+`repr(Request)` omits `body`, so a request printed into an error message or log line does not
+copy its body. Equality and hashing still include the body.
+
 ### Headers
 
 `Headers(pairs=())` takes an iterable of `(name, value)` pairs, both `str`.
@@ -60,7 +65,10 @@ value.
 - Name: non-empty, ASCII token characters only (same set as `method`). Otherwise `ValueError`.
 - Value: `str` with no CR and no LF. Other characters (including NUL and non-ASCII) are kept
   for later rules to inspect. Otherwise `ValueError`.
-- Each element must be a 2-tuple of `str`. Otherwise `TypeError`.
+- Each element must be a tuple of exactly two exact `str` values. Otherwise `TypeError`. A
+  `str` subclass as name or value is refused with `TypeError`, as for `Request`.
+- If iterating `pairs` raises an `Exception`, `Headers` raises `TypeError` with a fixed message
+  and no chained cause. Any other `BaseException` from the iterable propagates unchanged.
 - Repeated names are kept, in order.
 - Lookups are case-insensitive for ASCII letters only:
   - `get(name) -> str | None`: value of the first pair with that name, or `None`.
@@ -70,6 +78,7 @@ value.
   - `len(headers)`: number of pairs.
 - A non-`str` name in `get`, `get_all` or `in` raises `TypeError`.
 - No method changes a `Headers` object. Equality is by value (same pairs in the same order).
+  `repr(Headers)` shows the pair count only.
 
 `Request` and `Headers` are hashable and compare by value.
 
@@ -112,7 +121,9 @@ has the score of that rule.
   non-empty `str`; otherwise `None`. For a failure not tied to a rule (bad request, bad
   `rules` argument), `rule_id` is `None`.
 
-The verdict has no field for exception text, message, traceback or a request value.
+The verdict has no field for exception text, message, traceback or a request value. `rule_id`
+is always an exact `str`: a rule id that is a `str` subclass is copied to a plain `str`, so the
+rule cannot control `repr(verdict)`.
 
 ### Fail-closed rule
 
@@ -172,12 +183,13 @@ discarded. R-02 may later pass them to the logger; this item does not implement 
   For a broken `score` with a valid id `"R-broken"` the verdict has `rule_id == "R-broken"`. The valid rule `R-ok` is never called.
 - **SEC-4**: A rule whose `match` returns, for each of `None`, `0`, `1`, `""`, `"yes"`, `[]`, `object()` and `re.search("a", "a")` (a `Match` object), yields `Verdict(Action.BLOCK, "R-x", 0, True)`. A `match` returning `False` (and `True`) is accepted as in AC-6 and AC-7.
 - **SEC-5**: Each malformed argument pair below returns `fail_closed is True` with `action is Action.BLOCK` and does not raise: `request` set to `None`, `"GET /"`, a `dict`, and a `SimpleNamespace` carrying the six attributes of a `Request`; `rules` set to `None`, `"R-1"`, `iter([rule])` (one-shot iterator), `{rule}` (set, where `rule` is a hashable rule object such as an instance of a frozen dataclass; a `SimpleNamespace` is unhashable and cannot go in a set) and `[42]`; `rules=[None]`.
-- **SEC-6**: With a rule that raises `RuntimeError("TOPSECRET-7f3a")`, neither `repr(verdict)` nor `str(verdict)` contains `"TOPSECRET-7f3a"`; every field value is `None`, `str`, `int`, `bool` or an `Action` member (never an exception or traceback object).
+- **SEC-6**: With a rule that raises `RuntimeError("TOPSECRET-7f3a")`, neither `repr(verdict)` nor `str(verdict)` contains `"TOPSECRET-7f3a"`; every field value is `None`, `str`, `int`, `bool` or an `Action` member (never an exception or traceback object). A rule whose `id` is a `str` subclass with a custom `__repr__` returning `"TOPSECRET-7f3a"` leaves that marker out of `repr(verdict)` and `str(verdict)`, including on a fail-closed verdict. `repr(Request)` built with `body=b"TOPSECRET-7f3a"` does not contain the marker.
 - **SEC-7**: With the rule of SEC-6, and with `caplog.set_level(logging.DEBUG)` active, `evaluate` writes nothing to stdout or stderr (`capsys` output empty) and creates no `caplog` record at any level.
 - **SEC-8**: Constructing invalid objects raises only the documented exception class and does not echo the bad value:
   - `TypeError` for `Request(method=b"GET", ...)`, `body="text"`, `headers=[("Host", "example.com")]` (a list, not `Headers`), `client_ip=None`, and `Headers([("a", "b", "c")])` or `Headers([(1, "b")])`;
   - `ValueError` for `method` values `""`, `"GE T"` and `"GET\r\n"`; `path` values `""`, `"/a b"` and `"/a\nHost: x"`; `query="a\r\nb"`; `client_ip` values `"999.1.1.1"`, `"example.com"` and `""`; header names `""`, `"Bad Name"`, `"Hôst"` and `"X:Y"`; header values `"a\r\nSet-Cookie: x"` and `"a\nb"`.
   Each such exception is an instance of `TypeError` or `ValueError` only (not `AttributeError`, not a bare `Exception`). When the bad value is `"bad-TOPSECRET-7f3a\r\n"`, `"TOPSECRET-7f3a"` is not in `str(exc)`.
+  A `str` subclass in place of `method`, `path`, `query`, `client_ip`, a header name or a header value (for example one whose `__iter__` and `__contains__` hide a CR/LF) is refused with `TypeError`, and the subclass value is never stored.
 - **SEC-9**: The engine is pure and offline. (a) With `socket.socket` replaced by a function that raises `AssertionError` and `builtins.open` replaced by one that raises `AssertionError`, `evaluate` still returns the correct verdict for one matching and one non-matching request. (b) In a fresh interpreter (`sys.executable -I -c ...`), importing `waf_from_scratch.engine` and `waf_from_scratch.request` leaves none of `socket`, `ssl`, `http`, `urllib`, `asyncio` and `subprocess` in `sys.modules`.
 - **SEC-10**: `evaluate` does not change its inputs. After a call with a rule list and a request, the list has the same length and the same objects in the same order (identity check), and the request equals a `Request` built again with the same arguments. A rule whose `match` tries `setattr(r, "path", "/x")` makes `evaluate` return the fail-closed verdict, and `request.path` is still the original value.
 - **SEC-11**: `evaluate` is deterministic and keeps no state between calls. 100 calls with the same request and rules return equal `Verdict` objects. The sequence "request A (blocked), request B (allowed), request A" returns the same block verdict for A both times.
@@ -211,8 +223,9 @@ All values are synthetic:
 - Header pairs: `("Host", "example.com")`, `("User-Agent", "scanner/1.0")`, `("User-Agent", "curl/8.0")`.
 - Secret marker used only to check that it does not leak: `TOPSECRET-7f3a` (fictional).
 - Rules: a test-only dataclass `FakeRule(id: str, score: int, match: Callable[[Request], bool])`
-  defined in `tests/acceptance/test_002_engine_core.py` (or a `tests/acceptance/conftest.py`). Some tests need a broken rule; they build it with
-  `SimpleNamespace` or a small class. No rule is loaded from a file.
+  defined in `tests/acceptance/test_002_engine_core.py` (or a `tests/acceptance/conftest.py`).
+  Some tests need a broken rule; they build it with `SimpleNamespace` or a small class. No rule
+  is loaded from a file.
 - Large inputs (10 MB body, 10 000 headers, 10 000 rules) are generated inside the test, never
   stored in the repository.
 - No network, no real hosts, no files other than pytest's `tmp_path` (not needed by these

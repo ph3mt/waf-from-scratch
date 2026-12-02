@@ -11,6 +11,8 @@ Roadmap item: R-01 · Branch: feature/002-engine-core · Started: 2026-12-02 10:
 | 4 | Verification | tester | Functional PASS, Security FAIL: 3 blocking, 2 non-blocking; 6 new failing tests | 11:20 |
 | 5 | Fix round 1 | developer | All 5 findings fixed; team lead re-run: ruff clean, 185 passed, 1 skipped | 11:35 |
 | 6 | Re-verification | tester | Functional PASS, Security PASS; 3 blocking fixed, 1 new non-blocking | 11:45 |
+| 7 | Acceptance | pm | ACCEPTED after diff review; spec aligned with the 6 new tests; 4 backlog entries | 11:55 |
+| 8 | Pull request | team lead | opened against `main` | 12:00 |
 
 ## Notes
 - Team lead review of the first draft: the spec named developer-style test files
@@ -43,3 +45,17 @@ Roadmap item: R-01 · Branch: feature/002-engine-core · Started: 2026-12-02 10:
   and controls its repr; (3) `repr(Request)` prints the full body, a trap for R-02 logging.
   The tester added 6 acceptance tests for them (team lead confirmed: 6 failed, 179 passed,
   1 skipped). Fix round 1 goes to the developer.
+- Fix round 1: the developer refused non-exact `str` with `TypeError`, copied rule ids to a
+  plain `str`, hid `body` from `repr(Request)`, wrapped iterable errors in `Headers`, and gave
+  `Headers` a count-only repr. The re-verification passed. One new non-blocking finding:
+  `BaseException` subclasses raised by the caller's iterable propagate out of `Headers(...)`.
+- The pm accepted after reviewing the full diff. The team lead checked the verdict against the
+  report: no `[blocking]` finding is still open. The pm updated SEC-6, SEC-8 and the
+  Request/Headers sections so the spec matches the tests the tester added. The team lead
+  checked that the new "exact bytes" wording matches the code. Backlog: R-02 must not log
+  path, query, header or body values unmasked; R-05 builds `Headers` from a list and decides
+  the HTTP answer for a request the constructor refuses; tighten the str-subclass test to
+  assert `TypeError`; R-09 rule time limits.
+- **Lesson:** the acceptance tests covered every written criterion, but the first security
+  pass still found three bypasses (str subclasses, rule-id repr, body in repr). Probing beyond
+  the spec is where verification earns its keep.

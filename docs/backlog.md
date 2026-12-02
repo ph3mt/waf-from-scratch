@@ -16,6 +16,19 @@ Owned by the `pm` agent. Ideas and findings not yet scheduled: the pm moves them
 - (from 001, quality) LICENSE holder is "waf-from-scratch contributors". Owner may revisit.
 - (from 001, docs) `README.md` is unchanged by design: the owner wants to update it later; ask
   via `/roadmap` to schedule it. Unscheduled until then.
+- (from 002, security, for R-02) Logs must not carry `path`, `query`, header values or any body
+  unmasked. `repr(Request)` omits only the body, so R-02 must not rely on `repr` for logging;
+  log only the masked, truncated (200 characters) fields the design lists.
+- (from 002, security, for R-05) Build `Headers` from a list of pairs, not a generator. A
+  generator's own `BaseException` propagates unchanged out of `Headers(...)`. Decide the HTTP
+  answer for a request that the `Request` constructor refuses (the design lists no status for
+  it); such a request must never be forwarded upstream. Build `Request` only from exact `str` and
+  `bytes` values (subclasses are refused).
+- (from 002, quality, tester) `test_sec8_str_subclass_cannot_bypass_validation` accepts either a
+  `TypeError` or a clean value. The spec now requires `TypeError`; tighten the test to assert it.
+- (from 002, security, for R-09) A rule whose `match` never returns hangs `evaluate`, and the
+  engine cannot preempt it. R-09 regular expressions must be proven linear on crafted input; decide
+  whether rule time limits are needed before R-09.
 
 ## In progress
 
